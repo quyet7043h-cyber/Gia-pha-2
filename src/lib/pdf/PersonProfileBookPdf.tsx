@@ -1,8 +1,12 @@
 import {
   Document,
+  G,
   Image,
   Page,
+  Path,
+  Rect,
   StyleSheet,
+  Svg,
   Text,
   View,
 } from "@react-pdf/renderer";
@@ -77,6 +81,7 @@ export function PersonProfileBookPdf({ clan, data, photoByPersonId }: Props) {
     .sort((a, b) => (a.generation ?? Number.MAX_SAFE_INTEGER) - (b.generation ?? Number.MAX_SAFE_INTEGER) || compareChildren(a, b) || a.full_name.localeCompare(b.full_name, "vi"));
 
   return <Document title={`Sổ gia phả - ${clan.name}`} author="Dòng Họ Việt" subject="Hồ sơ từng người trong sổ gia phả">
+    <NgoFiveGenerationTreePage data={data} />
     {people.map((person) => {
       const spouses = (spouseByPerson.get(person.id) ?? []).map((id) => personById.get(id)).filter((p): p is PersonDetail => !!p);
       const children = unique(childrenByPerson.get(person.id) ?? []).map((id) => personById.get(id)).filter((p): p is PersonDetail => !!p);
@@ -118,6 +123,211 @@ export function PersonProfileBookPdf({ clan, data, photoByPersonId }: Props) {
       </Page>;
     })}
   </Document>;
+}
+
+
+/**
+ * Trang mở đầu A3 ngang: sơ đồ 5 đời, chỉ vẽ thành viên mang họ Ngô.
+ * Quan hệ cha/mẹ được tra trên toàn bộ dữ liệu, nhưng chỉ nối node Ngô;
+ * dâu/rể và người khác họ không tạo thành ô riêng trên sơ đồ.
+ */
+function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
+  const personById = new Map(data.persons.map((p) => [p.id, p]));
+  const ngoPeople = data.persons.filter((p) => isNgoSurname(p.full_name));
+  const ngoIds = new Set(ngoPeople.map((p) => p.id));
+  const children = new Map<string, string[]>();
+
+  for (const [childId, familyId] of Object.entries(data.childToFamily)) {
+    if (!ngoIds.has(childId)) continue;
+    const family = data.families.find((f) => f.id === familyId);
+    if (!family) continue;
+    const parentId =
+      family.husband_id && ngoIds.has(family.husband_id)
+        ? family.husband_id
+        : family.wife_id && ngoIds.has(family.wife_id)
+          ? family.wife_id
+          : null;
+    if (!parentId) continue;
+    const list = children.get(parentId) ?? [];
+    if (!list.includes(childId)) list.push(childId);
+    children.set(parentId, list);
+  }
+
+  const compare = (a: PersonDetail, b: PersonDetail) =>
+    (a.birth_order ?? 9999) - (b.birth_order ?? 9999) ||
+    (a.birth_date ?? "").localeCompare(b.birth_date ?? "") ||
+    a.full_name.localeCompare(b.full_name, "vi");
+  for (const ids of children.values()) {
+    ids.sort((a, b) => {
+      const pa = personById.get(a);
+      const pb = personById.get(b);
+      return pa && pb ? compare(pa, pb) : 0;
+    });
+  }
+
+  const hasNgôParent = new Set([...children.values()].flat());
+  const markedRoots = ngoPeople.filter((p) => p.is_root);
+  const minGeneration = ngoPeople.reduce(
+    (min, p) => Math.min(min, p.generation ?? Number.MAX_SAFE_INTEGER),
+    Number.MAX_SAFE_INTEGER,
+  );
+  const roots = markedRoots.length
+    ? markedRoots
+    : ngoPeople.filter(
+        (p) => !hasNgôParent.has(p.id) && (p.generation ?? minGeneration) === minGeneration,
+      );
+  const rootList = roots.length
+    ? roots
+    : ngoPeople.filter((p) => !hasNgôParent.has(p.id));
+  const MAX_DEPTH = 5;
+  const CARD_W = 126;
+  const CARD_H = 46;
+  const X_GAP = 20;
+  const Y_GAP = 92;
+
+  type TreeNode = {
+    person: PersonDetail;
+    depth: number;
+    x: number;
+    children: TreeNode[];
+  };
+  let leafCursor = 0;
+  const visited = new Set<string>();
+  const build = (person: PersonDetail, depth: number): TreeNode | null => {
+    if (depth >= MAX_DEPTH || visited.has(person.id)) {
+      if (visited.has(person.id)) return null;
+      visited.add(person.id);
+      return { person, depth, x: 0, children: [] };
+    }
+    visited.add(person.id);
+    const childNodes = (children.get(person.id) ?? [])
+      .map((id) => personById.get(id))
+      .filter((p): p is PersonDetail => !!p)
+      .map((p) => build(p, depth + 1))
+      .filter((n): n is TreeNode => !!n);
+    const node: TreeNode = { person, depth, x: 0, children: childNodes };
+    if (childNodes.length) {
+      node.x = (childNodes[0].x + childNodes[childNodes.length - 1].x) / 2;
+    } else {
+      node.x = leafCursor * (CARD_W + X_GAP) + CARD_W / 2;
+      leafCursor += 1;
+    }
+    return node;
+  };
+  const tree = rootList
+    .slice()
+    .sort(compare)
+    .map((p) => build(p, 0))
+    .filter((n): n is TreeNode => !!n);
+
+  // Những người họ Ngô không có đường nối tới gốc vẫn được thể hiện như
+  // một nhánh độc lập, tránh bị mất khỏi sơ đồ.
+  for (const person of ngoPeople.slice().sort(compare)) {
+    if (visited.has(person.id)) continue;
+    const node = build(person, 0);
+    if (node) tree.push(node);
+  }
+
+  const allNodes: TreeNode[] = [];
+  const collect = (node: TreeNode) => {
+    allNodes.push(node);
+    node.children.forEach(collect);
+  };
+  tree.forEach(collect);
+  const contentW = Math.max(CARD_W, leafCursor * (CARD_W + X_GAP) - X_GAP);
+  const contentH = MAX_DEPTH * (CARD_H + Y_GAP) - Y_GAP;
+  const svgW = 1105;
+  const svgH = 650;
+  const fit = Math.min(svgW / contentW, svgH / contentH);
+  const dateLabel = (p: PersonDetail) => {
+    const birth = p.birth_date?.slice(0, 4) ?? "";
+    const death = p.death_date?.slice(0, 4) ?? "";
+    return birth && death ? `${birth} – ${death}` : birth || (death ? `– ${death}` : "");
+  };
+
+  const links: React.ReactNode[] = [];
+  const cards: React.ReactNode[] = [];
+  const drawNode = (node: TreeNode) => {
+    const x = node.x - CARD_W / 2;
+    const y = node.depth * (CARD_H + Y_GAP);
+    for (const child of node.children) {
+      const childX = child.x;
+      const childY = child.depth * (CARD_H + Y_GAP);
+      const midY = y + CARD_H + (childY - y - CARD_H) / 2;
+      links.push(
+        <Path
+          key={`link-${node.person.id}-${child.person.id}`}
+          d={`M ${node.x} ${y + CARD_H} V ${midY} H ${childX} V ${childY}`}
+          stroke="#8B8178"
+          strokeWidth={1.1}
+          fill="none"
+        />,
+      );
+    }
+    cards.push(
+      <G key={node.person.id}>
+        <Rect
+          x={x}
+          y={y}
+          width={CARD_W}
+          height={CARD_H}
+          rx={5}
+          fill={node.depth === 0 ? "#F1E4C9" : "#FFFFFF"}
+          stroke={node.depth === 0 ? "#8A5A20" : "#806F60"}
+          strokeWidth={1}
+        />
+        <Text
+          x={node.x}
+          y={y + 19}
+          style={{
+            fontFamily: PDF_FONT_FAMILY,
+            fontSize: 9,
+            fontWeight: 700,
+            fill: "#211A16",
+            textAnchor: "middle",
+          }}
+        >
+          {node.person.full_name}
+        </Text>
+        <Text
+          x={node.x}
+          y={y + 34}
+          style={{
+            fontFamily: PDF_FONT_FAMILY,
+            fontSize: 7.5,
+            fill: "#655B52",
+            textAnchor: "middle",
+          }}
+        >
+          {dateLabel(node.person)}
+        </Text>
+      </G>,
+    );
+    node.children.forEach(drawNode);
+  };
+  tree.forEach(drawNode);
+
+  return (
+    <Page size="A3" orientation="landscape" style={{ padding: 36, fontFamily: PDF_FONT_FAMILY, backgroundColor: "#FFFFFF" }}>
+      <Text style={{ textAlign: "center", fontSize: 22, fontWeight: 700, marginBottom: 5, color: "#7A2230" }}>
+        GIA PHẢ DÒNG HỌ NGÔ
+      </Text>
+      <Text style={{ textAlign: "center", fontSize: 12, marginBottom: 18, color: "#6F665F" }}>
+        SƠ ĐỒ CÂY 5 ĐỜI · Chỉ thể hiện thành viên mang họ Ngô
+      </Text>
+      <View style={{ alignItems: "center" }}>
+        <Svg
+          width={Math.max(1, contentW * fit)}
+          height={Math.max(1, contentH * fit)}
+          viewBox={`0 0 ${contentW} ${contentH}`}
+          preserveAspectRatio="xMidYMin meet"
+        >
+          {links}
+          {cards}
+        </Svg>
+      </View>
+    </Page>
+  );
 }
 
 function push(map: Map<string, string[]>, key: string, value: string) { const arr = map.get(key) ?? []; if (!arr.includes(value)) arr.push(value); map.set(key, arr); }
