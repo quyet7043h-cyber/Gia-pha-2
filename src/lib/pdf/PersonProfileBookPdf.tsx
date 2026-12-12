@@ -166,49 +166,75 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
   }
 
   const hasNgôParent = new Set([...children.values()].flat());
-  // Mỗi nhánh bắt đầu từ Thuỷ tổ hoặc người họ Ngô không có cha/mẹ họ Ngô
-  // trong dữ liệu, để không bỏ sót nhánh độc lập.
-  const rootList = ngoPeople.filter((p) => p.is_root || !hasNgôParent.has(p.id));
+  const rootList = ngoPeople
+    .filter((p) => p.is_root || !hasNgôParent.has(p.id))
+    .sort(compare);
+
+  // Dàn cây theo từng cụm gia đình: các nhánh con nằm sát nhau bên dưới
+  // cha/mẹ; khoảng trống chỉ đặt giữa các nhánh khác nhau để tránh chồng ô.
   const MAX_DEPTH = 5;
-  const CARD_W = 126;
-  const CARD_H = 46;
-  const X_GAP = 20;
-  const Y_GAP = 92;
+  const CARD_W = 116;
+  const CARD_H = 44;
+  const SIBLING_GAP = 12;
+  const FAMILY_GAP = 24;
+  const LEVEL_GAP = 72;
 
   type TreeNode = {
     person: PersonDetail;
     depth: number;
     x: number;
     children: TreeNode[];
+    left: number;
+    right: number;
   };
-  let leafCursor = 0;
+  let cursor = 0;
   const visited = new Set<string>();
   const build = (person: PersonDetail, depth: number): TreeNode | null => {
-    if (depth >= MAX_DEPTH - 1 || visited.has(person.id)) {
-      if (visited.has(person.id)) return null;
-      visited.add(person.id);
-      return { person, depth, x: 0, children: [] };
-    }
+    if (visited.has(person.id)) return null;
     visited.add(person.id);
-    const childNodes = (children.get(person.id) ?? [])
-      .map((id) => personById.get(id))
-      .filter((p): p is PersonDetail => !!p)
-      .map((p) => build(p, depth + 1))
-      .filter((n): n is TreeNode => !!n);
-    const node: TreeNode = { person, depth, x: 0, children: childNodes };
+    const childNodes =
+      depth < MAX_DEPTH - 1
+        ? (children.get(person.id) ?? [])
+            .map((id) => personById.get(id))
+            .filter((p): p is PersonDetail => !!p)
+            .map((p) => build(p, depth + 1))
+            .filter((n): n is TreeNode => !!n)
+        : [];
+
+    let x: number;
     if (childNodes.length) {
-      node.x = (childNodes[0].x + childNodes[childNodes.length - 1].x) / 2;
+      x = (childNodes[0].x + childNodes[childNodes.length - 1].x) / 2;
     } else {
-      node.x = leafCursor * (CARD_W + X_GAP) + CARD_W / 2;
-      leafCursor += 1;
+      x = cursor + CARD_W / 2;
+      cursor += CARD_W + SIBLING_GAP;
     }
-    return node;
+    return {
+      person,
+      depth,
+      x,
+      children: childNodes,
+      left: childNodes.length ? childNodes[0].left : x - CARD_W / 2,
+      right: childNodes.length ? childNodes[childNodes.length - 1].right : x + CARD_W / 2,
+    };
   };
-  const tree = rootList
-    .slice()
-    .sort(compare)
-    .map((p) => build(p, 0))
-    .filter((n): n is TreeNode => !!n);
+
+  const tree: TreeNode[] = [];
+  for (const root of rootList) {
+    const node = build(root, 0);
+    if (node) {
+      tree.push(node);
+      cursor += FAMILY_GAP;
+    }
+  }
+  // Phòng trường hợp dữ liệu có nhánh vòng/lẻ không được nhận diện là gốc.
+  for (const person of ngoPeople.slice().sort(compare)) {
+    if (visited.has(person.id)) continue;
+    const node = build(person, 0);
+    if (node) {
+      tree.push(node);
+      cursor += FAMILY_GAP;
+    }
+  }
 
   const allNodes: TreeNode[] = [];
   const collect = (node: TreeNode) => {
@@ -216,11 +242,12 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
     node.children.forEach(collect);
   };
   tree.forEach(collect);
-  const contentW = Math.max(CARD_W, leafCursor * (CARD_W + X_GAP) - X_GAP);
-  const contentH = MAX_DEPTH * (CARD_H + Y_GAP) - Y_GAP;
-  const svgW = 1105;
+
+  const contentW = Math.max(CARD_W, cursor - FAMILY_GAP - SIBLING_GAP);
+  const contentH = MAX_DEPTH * CARD_H + (MAX_DEPTH - 1) * LEVEL_GAP;
+  const svgW = 1118;
   const svgH = 650;
-  const fit = Math.min(svgW / contentW, svgH / contentH);
+  const fit = Math.min(svgW / contentW, svgH / contentH, 1);
   const dateLabel = (p: PersonDetail) => {
     const birth = p.birth_date?.slice(0, 4) ?? "";
     const death = p.death_date?.slice(0, 4) ?? "";
@@ -230,22 +257,48 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
   const links: React.ReactNode[] = [];
   const cards: React.ReactNode[] = [];
   const drawNode = (node: TreeNode) => {
-    const x = node.x - CARD_W / 2;
-    const y = node.depth * (CARD_H + Y_GAP);
-    for (const child of node.children) {
-      const childX = child.x;
-      const childY = child.depth * (CARD_H + Y_GAP);
-      const midY = y + CARD_H + (childY - y - CARD_H) / 2;
+    const y = node.depth * (CARD_H + LEVEL_GAP);
+    const childY = (node.depth + 1) * (CARD_H + LEVEL_GAP);
+    if (node.children.length) {
+      // Một trục dọc từ cha tới thanh phân nhánh; mỗi con có một nhánh
+      // thẳng riêng xuống giữa mép trên ô của mình, không cắt qua ô khác.
+      const busY = y + CARD_H + LEVEL_GAP / 2;
+      const firstX = node.children[0].x;
+      const lastX = node.children[node.children.length - 1].x;
       links.push(
         <Path
-          key={`link-${node.person.id}-${child.person.id}`}
-          d={`M ${node.x} ${y + CARD_H} V ${midY} H ${childX} V ${childY}`}
+          key={`stem-${node.person.id}`}
+          d={`M ${node.x} ${y + CARD_H} V ${busY}`}
           stroke="#8B8178"
-          strokeWidth={1.1}
+          strokeWidth={1}
           fill="none"
         />,
       );
+      if (node.children.length > 1) {
+        links.push(
+          <Path
+            key={`bus-${node.person.id}`}
+            d={`M ${firstX} ${busY} H ${lastX}`}
+            stroke="#8B8178"
+            strokeWidth={1}
+            fill="none"
+          />,
+        );
+      }
+      for (const child of node.children) {
+        links.push(
+          <Path
+            key={`drop-${node.person.id}-${child.person.id}`}
+            d={`M ${child.x} ${busY} V ${childY}`}
+            stroke="#8B8178"
+            strokeWidth={1}
+            fill="none"
+          />,
+        );
+      }
     }
+
+    const x = node.x - CARD_W / 2;
     cards.push(
       <G key={node.person.id}>
         <Rect
@@ -260,10 +313,10 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
         />
         <Text
           x={node.x}
-          y={y + 19}
+          y={y + 18}
           style={{
             fontFamily: PDF_FONT_FAMILY,
-            fontSize: 9,
+            fontSize: 8.5,
             fontWeight: 700,
             fill: "#211A16",
             textAnchor: "middle",
@@ -273,10 +326,10 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
         </Text>
         <Text
           x={node.x}
-          y={y + 34}
+          y={y + 33}
           style={{
             fontFamily: PDF_FONT_FAMILY,
-            fontSize: 7.5,
+            fontSize: 7,
             fill: "#655B52",
             textAnchor: "middle",
           }}
@@ -290,19 +343,19 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
   tree.forEach(drawNode);
 
   return (
-    <Page size="A3" orientation="landscape" style={{ padding: 36, fontFamily: PDF_FONT_FAMILY, backgroundColor: "#FFFFFF" }}>
-      <Text style={{ textAlign: "center", fontSize: 22, fontWeight: 700, marginBottom: 5, color: "#7A2230" }}>
+    <Page size="A3" orientation="landscape" style={{ padding: 30, fontFamily: PDF_FONT_FAMILY, backgroundColor: "#FFFFFF" }}>
+      <Text style={{ textAlign: "center", fontSize: 21, fontWeight: 700, marginBottom: 4, color: "#7A2230" }}>
         GIA PHẢ DÒNG HỌ NGÔ
       </Text>
-      <Text style={{ textAlign: "center", fontSize: 12, marginBottom: 18, color: "#6F665F" }}>
+      <Text style={{ textAlign: "center", fontSize: 11, marginBottom: 12, color: "#6F665F" }}>
         SƠ ĐỒ CÂY 5 ĐỜI · Chỉ thể hiện thành viên mang họ Ngô
       </Text>
-      <View style={{ alignItems: "center" }}>
+      <View style={{ alignItems: "center", justifyContent: "center" }}>
         <Svg
           width={Math.max(1, contentW * fit)}
           height={Math.max(1, contentH * fit)}
           viewBox={`0 0 ${contentW} ${contentH}`}
-          preserveAspectRatio="xMidYMin meet"
+          preserveAspectRatio="xMidYMid meet"
         >
           {links}
           {cards}
