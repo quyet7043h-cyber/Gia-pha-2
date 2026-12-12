@@ -23,6 +23,7 @@ const PHOTO_H = 139;
 const styles = StyleSheet.create({
   page: { width: PAGE_W, height: PAGE_H, paddingTop: 28, paddingBottom: 28, paddingHorizontal: PAD, fontFamily: PDF_FONT_FAMILY, fontSize: 11.5, color: "#111111", backgroundColor: "#FFFFFF" },
   contentFrame: { marginLeft: -12, marginRight: -12, borderLeftWidth: 1.6, borderRightWidth: 1.6, borderColor: "#111111" },
+  profileTitle: { textAlign: "center", fontSize: 16, fontWeight: 700, marginBottom: 8, letterSpacing: 1.1 },
   topDots: { width: 300, alignSelf: "center", marginTop: 2, marginBottom: 18, textAlign: "center", fontSize: 8, letterSpacing: 1.2 },
   headerArea: { position: "relative", minHeight: 0, paddingRight: 125 },
   row: { flexDirection: "row", alignItems: "flex-end", marginBottom: 8 },
@@ -93,6 +94,7 @@ export function PersonProfileBookPdf({ clan, data, photoByPersonId }: Props) {
       const noteLines = splitNote(person.bio ?? "");
 
       return <Page key={person.id} size="A4" style={styles.page} wrap={false}>
+        <Text style={styles.profileTitle}>GIA PHẢ DÒNG HỌ NGÔ</Text>
         <Text style={styles.topDots}>................................................................................</Text>
         <View style={styles.headerArea}>
           <View style={styles.row}><Text style={styles.label}>Họ và tên:</Text><Text style={styles.field}>{person.full_name}</Text><Text style={[styles.label, { marginLeft: 12 }]}>Tên thánh:</Text><Text style={styles.mediumField}>{saint}</Text></View>
