@@ -70,7 +70,14 @@ export function PersonProfileBookPdf({ clan, data, photoByPersonId }: Props) {
   // Chỉ xuất người thuộc dòng huyết thống; giữ riêng vợ/chồng của Thủy tổ
   // vì theo quy ước gia phả, cả hai đều được ghi nhận ở hàng Thủy tổ.
   const rootSpouseIds = new Set(rootPerson ? spouseByPerson.get(rootPerson.id) ?? [] : []);
-  const bloodline = bloodlineIds(data.persons, data.families);
+  const bloodline = bloodlineIds(
+    data.persons.map((person) => ({
+      id: person.id,
+      is_root: person.is_root,
+      birth_family_id: data.childToFamily[person.id] ?? null,
+    })),
+    data.families,
+  );
   const people = [...data.persons]
     .filter((person) => bloodline.has(person.id) || rootSpouseIds.has(person.id))
     .sort((a, b) => (a.generation ?? Number.MAX_SAFE_INTEGER) - (b.generation ?? Number.MAX_SAFE_INTEGER) || compareChildren(a, b) || a.full_name.localeCompare(b.full_name, "vi"));
