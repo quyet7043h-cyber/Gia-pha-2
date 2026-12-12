@@ -31,7 +31,7 @@ const styles = StyleSheet.create({
   mediumField: { width: 155, minHeight: 15, borderBottomWidth: 0.55, borderBottomColor: "#777777", borderBottomStyle: "dotted", paddingBottom: 2 },
   photoBox: { position: "absolute", right: 0, top: 0, width: PHOTO_W, height: PHOTO_H, borderWidth: 0.8, borderColor: "#888888", alignItems: "center", justifyContent: "center" },
   photo: { width: PHOTO_W, height: PHOTO_H, objectFit: "cover" },
-  photoHint: { textAlign: "center", color: "#555555", fontSize: 11.5, lineHeight: 1.5 },
+  photoHint: { textAlign: "center", color: "#555555", fontSize: 9, lineHeight: 1.5 },
   sectionTitle: { fontSize: 11.5, fontWeight: 700, marginTop: 0, marginBottom: 6 },
   childrenTable: { borderWidth: 0.65, borderColor: "#777777", marginBottom: 17 },
   tableRow: { flexDirection: "row", minHeight: 23 },
