@@ -52,8 +52,9 @@ interface Props { clan: ClanDetail; data: ClanBookData; photoByPersonId?: Map<st
 
 export function PersonProfileBookPdf({ clan, data, photoByPersonId }: Props) {
   ensurePdfFontRegistered();
-  const ngoPersons = data.persons.filter((person) => isNgoSurname(person.full_name));
-  const personById = new Map(ngoPersons.map((p) => [p.id, p]));
+  // Chỉ tạo trang hồ sơ cho người họ Ngô; tra cứu quan hệ trên toàn bộ dữ liệu
+  // để vẫn giữ nguyên tên cha mẹ, vợ/chồng và các con khác họ.
+  const personById = new Map(data.persons.map((p) => [p.id, p]));
   const spouseByPerson = new Map<string, string[]>();
   const childrenByPerson = new Map<string, string[]>();
   const fatherByChild = new Map<string, string>();
@@ -81,7 +82,7 @@ export function PersonProfileBookPdf({ clan, data, photoByPersonId }: Props) {
     data.families,
   );
   const people = [...data.persons]
-    .filter((person) => isNgoSurname(person.full_name) && (bloodline.has(person.id) || rootSpouseIds.has(person.id)))
+    .filter((person) => isNgoSurname(person.full_name))
     .sort((a, b) => (a.generation ?? Number.MAX_SAFE_INTEGER) - (b.generation ?? Number.MAX_SAFE_INTEGER) || compareChildren(a, b) || a.full_name.localeCompare(b.full_name, "vi"));
 
   return <Document title={`Sổ gia phả - ${clan.name}`} author="Dòng Họ Việt" subject="Hồ sơ từng người trong sổ gia phả">
