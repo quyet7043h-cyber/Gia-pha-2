@@ -432,10 +432,12 @@ export function ClanBookPdf({ clan, data, include, photoByPersonId, coverByItemI
     lost: "Thất lạc",
   };
 
+  // Chỉ xuất thẻ người họ Ngô; giữ toàn bộ dữ liệu tra cứu để các trường
+  // cha mẹ, vợ/chồng, con trên thẻ vẫn hiện đủ cả người khác họ.
   const persons = data.persons.filter((person) => isNgoSurname(person.full_name));
   const { families } = data;
   const branchById = new Map(data.branches.map((b) => [b.id, b.name]));
-  const personById = new Map(persons.map((p) => [p.id, p]));
+  const personById = new Map(data.persons.map((p) => [p.id, p]));
 
   // Huyết thống vs dâu/rể phải phân theo DÒNG MÁU, KHÔNG theo generation:
   // recompute_generation cố ý "lan đời sang vợ/chồng" nên dâu/rể cũng có
@@ -563,7 +565,7 @@ export function ClanBookPdf({ clan, data, include, photoByPersonId, coverByItemI
       treeCovered.add(cur);
       for (const cid of childrenByParent.get(cur) ?? []) {
         const c = personById.get(cid);
-        if (c && c.generation !== null && !treeCovered.has(cid)) q.push(cid);
+        if (c && isNgoSurname(c.full_name) && c.generation !== null && !treeCovered.has(cid)) q.push(cid);
       }
     }
   };
@@ -683,6 +685,7 @@ export function ClanBookPdf({ clan, data, include, photoByPersonId, coverByItemI
           spousesByPerson,
           genOffset: clan.generation_offset ?? 0,
           budget: include?.treePerPage,
+          memberFilter: new Set(persons.map((person) => person.id)),
           showLivingFullDob: clan.display_living_full_dob,
         })}
 
@@ -1205,6 +1208,7 @@ function renderTreePages({
   genOffset,
   budget: budgetOpt,
   showLivingFullDob = false,
+  memberFilter,
 }: {
   roots: PersonDetail[];
   childrenByParent: Map<string, string[]>;
@@ -1212,6 +1216,7 @@ function renderTreePages({
   spousesByPerson: Map<string, string[]>;
   genOffset: number;
   budget?: number;
+  memberFilter?: Set<string>;
   showLivingFullDob?: boolean;
 }): React.ReactNode {
   const budget =
@@ -1384,7 +1389,7 @@ function renderTreePages({
       );
   }
 
-  emitTree(roots, undefined, "Sơ đồ cây gia phả", undefined, "tree");
+  emitTree(roots, memberFilter, "Sơ đồ cây gia phả", undefined, "tree");
   // Sắp trang theo ĐỜI của gốc trang → đọc lần lượt Đời 1, 2, 3… thay vì
   // đi sâu hết một nhánh (đời 16) rồi nhảy về nhánh khác (đời 6).
   return pages
@@ -1450,7 +1455,7 @@ function TreeDiagramPage({
   const spousesToShow = (id: string): PersonDetail[] =>
     (spousesByPerson.get(id) ?? [])
       .map((sid) => personById.get(sid))
-      .filter((s): s is PersonDetail => !!s && !lineagePrimaries.has(s.id))
+      .filter((s): s is PersonDetail => !!s && (!memberFilter || memberFilter.has(s.id)) && !lineagePrimaries.has(s.id))
       .slice(0, 2);
   // Ai đã được vẽ như ô vợ/chồng → không cho rơi vào lưới "người rời rạc".
   const shownAsSpouse = new Set<string>();
