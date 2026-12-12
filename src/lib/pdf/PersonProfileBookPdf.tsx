@@ -73,13 +73,11 @@ export function PersonProfileBookPdf({ clan, data, photoByPersonId }: Props) {
     {people.map((person) => {
       const spouses = (spouseByPerson.get(person.id) ?? []).map((id) => personById.get(id)).filter((p): p is PersonDetail => !!p);
       const children = unique(childrenByPerson.get(person.id) ?? []).map((id) => personById.get(id)).filter((p): p is PersonDetail => !!p);
-      const spouseFathers = spouses.map((spouse) => personById.get(fatherByChild.get(spouse.id) ?? "")).filter((p): p is PersonDetail => !!p);
-      const spouseMothers = spouses.map((spouse) => personById.get(motherByChild.get(spouse.id) ?? "")).filter((p): p is PersonDetail => !!p);
+      const father = personById.get(fatherByChild.get(person.id) ?? "");
+      const mother = personById.get(motherByChild.get(person.id) ?? "");
       const spouseText = spouses.map((p) => p.full_name).join("; ");
       const spouseBirthText = spouses.map((p) => formatPartialDate({ date: p.birth_date, precision: p.birth_date_precision ?? null })).filter(Boolean).join("; ");
       const spousePlace = spouses.map((p) => p.birth_place).filter(Boolean).join("; ");
-      const spouseFatherText = unique(spouseFathers.map((p) => p.full_name)).join("; ");
-      const spouseMotherText = unique(spouseMothers.map((p) => p.full_name)).join("; ");
       const birth = formatPartialDate({ date: person.birth_date, precision: person.birth_date_precision ?? null });
       const death = formatPartialDate({ date: person.death_date, precision: person.death_date_precision ?? null });
       const lifespan = person.lifespan_years ?? "";
@@ -93,12 +91,12 @@ export function PersonProfileBookPdf({ clan, data, photoByPersonId }: Props) {
         <View style={styles.headerArea}>
           <View style={styles.row}><Text style={styles.label}>Họ và tên:</Text><Text style={styles.field}>{person.full_name}</Text><Text style={[styles.label, { marginLeft: 12 }]}>Tên thánh:</Text><Text style={styles.mediumField}>{saint}</Text></View>
           <View style={styles.row}><Text style={styles.label}>Tên thường gọi:</Text><Text style={styles.field}>{person.nickname ?? ""}</Text></View>
+          <View style={styles.row}><Text style={styles.label}>Cha:</Text><Text style={styles.mediumField}>{father?.full_name ?? ""}</Text><Text style={[styles.label, { marginLeft: 12 }]}>Mẹ:</Text><Text style={styles.field}>{mother?.full_name ?? ""}</Text></View>
           <View style={styles.row}><Text style={styles.label}>Đời thứ:</Text><Text style={styles.shortField}>{generation}</Text><Text style={[styles.label, { marginLeft: 12 }]}>Ngày, tháng, năm sinh:</Text><Text style={styles.field}>{birth}</Text></View>
           <View style={styles.row}><Text style={styles.label}>Thành tựu sự nghiệp:</Text><Text style={styles.field}> </Text></View>
           <View style={styles.row}><Text style={styles.label}>Vợ/Chồng:</Text><Text style={styles.field}>{spouseText}</Text></View>
-          <View style={styles.row}><Text style={styles.label}>Năm sinh:</Text><Text style={styles.shortField}>{spouseBirthText}</Text><Text style={[styles.label, { marginLeft: 12 }]}>Quê quán:</Text><Text style={styles.field}>{spousePlace}</Text></View>
-          <View style={[styles.row, { marginBottom: 0 }]}><Text style={styles.label}>Cha:</Text><Text style={styles.mediumField}>{spouseFatherText}</Text><Text style={[styles.label, { marginLeft: 12 }]}>Mẹ:</Text><Text style={styles.field}>{spouseMotherText}</Text></View>
-          <View style={styles.photoBox}>{photo ? <Image src={photo} style={styles.photo} /> : <Text style={styles.photoHint}>Ảnh{`\n`}3x4 / 4x6{`\n`}{`\n`} (Thêm ảnh tại đây)</Text>}</View>
+          <View style={[styles.row, { marginBottom: 0 }]}><Text style={styles.label}>Năm sinh:</Text><Text style={styles.shortField}>{spouseBirthText}</Text><Text style={[styles.label, { marginLeft: 12 }]}>Quê quán:</Text><Text style={styles.field}>{spousePlace}</Text></View>
+          <View style={styles.photoBox}>{photo ? <Image src={photo} style={styles.photo} /> : <Text style={styles.photoHint}>Ảnh{`\\n`}3x4 / 4x6{`\\n`}{`\\n`} (Thêm ảnh tại đây)</Text>}</View>
         </View>
         <Text style={styles.sectionTitle}>THÔNG TIN CÁC CON</Text>
         <View style={styles.childrenTable}>
