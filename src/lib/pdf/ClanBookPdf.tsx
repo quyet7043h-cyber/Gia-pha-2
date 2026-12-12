@@ -642,9 +642,13 @@ export function ClanBookPdf({ clan, data, include, photoByPersonId, coverByItemI
           Một vài quy ước sử dụng trong cuốn gia phả này.
         </Text>
         <Text style={styles.prefaceItem}>
-          - Cuốn sách gồm các phần: Phả đồ (sơ đồ cây), Danh bạ chi tiết
-          {" "}từng người, Dâu/rể, Mộ phần &amp; tro cốt, và Di sản &amp; Văn
-          {" "}hoá (từ đường, tục lệ, giai thoại, tư liệu của dòng họ).
+          - Sơ đồ và danh bạ chỉ lập thẻ cho người mang họ Ngô. Trong hồ sơ
+          {" "}của mỗi người họ Ngô, thông tin cha mẹ, vợ/chồng và các con vẫn
+          {" "}được ghi đầy đủ theo dữ liệu gia phả, kể cả người khác họ.
+        </Text>
+        <Text style={styles.prefaceItem}>
+          - Cuốn sách còn gồm các phần: Mộ phần &amp; tro cốt, và Di sản
+          {" "}&amp; Văn hoá (từ đường, tục lệ, giai thoại, tư liệu của dòng họ).
         </Text>
         <Text style={styles.prefaceItem}>
           - Mỗi người trong huyết thống ghi kèm "Đời N" — số đời tính từ
