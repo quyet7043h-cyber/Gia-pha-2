@@ -166,19 +166,9 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
   }
 
   const hasNgôParent = new Set([...children.values()].flat());
-  const markedRoots = ngoPeople.filter((p) => p.is_root);
-  const minGeneration = ngoPeople.reduce(
-    (min, p) => Math.min(min, p.generation ?? Number.MAX_SAFE_INTEGER),
-    Number.MAX_SAFE_INTEGER,
-  );
-  const roots = markedRoots.length
-    ? markedRoots
-    : ngoPeople.filter(
-        (p) => !hasNgôParent.has(p.id) && (p.generation ?? minGeneration) === minGeneration,
-      );
-  const rootList = roots.length
-    ? roots
-    : ngoPeople.filter((p) => !hasNgôParent.has(p.id));
+  // Mỗi nhánh bắt đầu từ Thuỷ tổ hoặc người họ Ngô không có cha/mẹ họ Ngô
+  // trong dữ liệu, để không bỏ sót nhánh độc lập.
+  const rootList = ngoPeople.filter((p) => p.is_root || !hasNgôParent.has(p.id));
   const MAX_DEPTH = 5;
   const CARD_W = 126;
   const CARD_H = 46;
@@ -219,14 +209,6 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
     .sort(compare)
     .map((p) => build(p, 0))
     .filter((n): n is TreeNode => !!n);
-
-  // Những người họ Ngô không có đường nối tới gốc vẫn được thể hiện như
-  // một nhánh độc lập, tránh bị mất khỏi sơ đồ.
-  for (const person of ngoPeople.slice().sort(compare)) {
-    if (visited.has(person.id)) continue;
-    const node = build(person, 0);
-    if (node) tree.push(node);
-  }
 
   const allNodes: TreeNode[] = [];
   const collect = (node: TreeNode) => {
