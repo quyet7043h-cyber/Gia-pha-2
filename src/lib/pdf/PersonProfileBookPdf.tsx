@@ -173,8 +173,8 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
   // Dàn cây theo từng cụm gia đình: các nhánh con nằm sát nhau bên dưới
   // cha/mẹ; khoảng trống chỉ đặt giữa các nhánh khác nhau để tránh chồng ô.
   const MAX_DEPTH = 5;
-  const CARD_W = 48;
-  const CARD_H = 108;
+  const CARD_W = 42;
+  const CARD_H = 150;
   const SIBLING_GAP = 3;
   const FAMILY_GAP = 8;
   const LEVEL_GAP = 44;
@@ -243,7 +243,17 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
   };
   tree.forEach(collect);
 
-  const contentW = Math.max(CARD_W, cursor - FAMILY_GAP - SIBLING_GAP);
+  // Lấy bề ngang theo hàng đời thứ 5; các đời trên chỉ nằm trong phạm vi
+  // do các nhánh đời 5 quyết định, không tự làm sơ đồ rộng thêm.
+  const fifthGeneration = allNodes.filter((node) => node.depth === MAX_DEPTH - 1);
+  const fifthLeft = fifthGeneration.length
+    ? Math.min(...fifthGeneration.map((node) => node.x - CARD_W / 2))
+    : 0;
+  const fifthRight = fifthGeneration.length
+    ? Math.max(...fifthGeneration.map((node) => node.x + CARD_W / 2))
+    : Math.max(CARD_W, cursor - FAMILY_GAP - SIBLING_GAP);
+  const viewLeft = fifthLeft;
+  const contentW = Math.max(CARD_W, fifthRight - fifthLeft);
   const contentH = MAX_DEPTH * CARD_H + (MAX_DEPTH - 1) * LEVEL_GAP;
   const svgW = 1130;
   const svgH = 660;
@@ -299,7 +309,10 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
     }
 
     const x = node.x - CARD_W / 2;
-    const textCenterY = y + CARD_H / 2;
+    const nameChars = Array.from(node.person.full_name);
+    const nameLineHeight = 7.2;
+    const nameTop = y + 7;
+    const dateY = y + CARD_H - 6;
     cards.push(
       <G key={node.person.id}>
         <Rect
@@ -312,27 +325,28 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
           stroke={node.depth === 0 ? "#8A5A20" : "#806F60"}
           strokeWidth={1}
         />
+        {nameChars.map((char, index) => (
+          <Text
+            key={`${node.person.id}-char-${index}`}
+            x={node.x}
+            y={nameTop + index * nameLineHeight}
+            style={{
+              fontFamily: PDF_FONT_FAMILY,
+              fontSize: 7,
+              fontWeight: 700,
+              fill: "#211A16",
+              textAnchor: "middle",
+            }}
+          >
+            {char === " " ? "　" : char}
+          </Text>
+        ))}
         <Text
-          x={node.x - 9}
-          y={textCenterY}
-          transform={`rotate(-90 ${node.x - 9} ${textCenterY})`}
+          x={node.x}
+          y={dateY}
           style={{
             fontFamily: PDF_FONT_FAMILY,
-            fontSize: 8.5,
-            fontWeight: 700,
-            fill: "#211A16",
-            textAnchor: "middle",
-          }}
-        >
-          {node.person.full_name}
-        </Text>
-        <Text
-          x={node.x + 10}
-          y={textCenterY}
-          transform={`rotate(-90 ${node.x + 10} ${textCenterY})`}
-          style={{
-            fontFamily: PDF_FONT_FAMILY,
-            fontSize: 6.5,
+            fontSize: 5.5,
             fill: "#655B52",
             textAnchor: "middle",
           }}
@@ -357,7 +371,7 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
         <Svg
           width={Math.max(1, contentW * fit)}
           height={Math.max(1, contentH * fit)}
-          viewBox={`0 0 ${contentW} ${contentH}`}
+          viewBox={`${viewLeft} 0 ${contentW} ${contentH}`}
           preserveAspectRatio="xMidYMid meet"
         >
           {links}
