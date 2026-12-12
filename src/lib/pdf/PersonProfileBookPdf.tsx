@@ -11,6 +11,7 @@ import type { ClanBookData } from "@/lib/queries/clan-book";
 import type { ClanDetail } from "@/lib/queries/clan-detail";
 import type { PersonDetail } from "@/lib/queries/persons";
 import { formatPartialDate } from "@/lib/partialDate";
+import { bloodlineIds } from "@/lib/bloodline";
 import { ensurePdfFontRegistered, PDF_FONT_FAMILY } from "./registerFont";
 
 const PAGE_W = 595;
@@ -64,10 +65,15 @@ export function PersonProfileBookPdf({ clan, data, photoByPersonId }: Props) {
     if (family.wife_id) { motherByChild.set(childId, family.wife_id); push(childrenByPerson, family.wife_id, childId); }
   }
   for (const ids of childrenByPerson.values()) ids.sort((a, b) => compareChildren(personById.get(a), personById.get(b)));
-  const people = [...data.persons].sort((a, b) => (a.generation ?? Number.MAX_SAFE_INTEGER) - (b.generation ?? Number.MAX_SAFE_INTEGER) || compareChildren(a, b) || a.full_name.localeCompare(b.full_name, "vi"));
   const rootPerson = data.persons.find((person) => person.is_root);
   const rootGeneration = rootPerson?.generation ?? 1;
+  // Chỉ xuất người thuộc dòng huyết thống; giữ riêng vợ/chồng của Thủy tổ
+  // vì theo quy ước gia phả, cả hai đều được ghi nhận ở hàng Thủy tổ.
   const rootSpouseIds = new Set(rootPerson ? spouseByPerson.get(rootPerson.id) ?? [] : []);
+  const bloodline = bloodlineIds(data.persons, data.families);
+  const people = [...data.persons]
+    .filter((person) => bloodline.has(person.id) || rootSpouseIds.has(person.id))
+    .sort((a, b) => (a.generation ?? Number.MAX_SAFE_INTEGER) - (b.generation ?? Number.MAX_SAFE_INTEGER) || compareChildren(a, b) || a.full_name.localeCompare(b.full_name, "vi"));
 
   return <Document title={`Sổ gia phả - ${clan.name}`} author="Dòng Họ Việt" subject="Hồ sơ từng người trong sổ gia phả">
     {people.map((person) => {
