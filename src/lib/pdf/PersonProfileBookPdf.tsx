@@ -184,7 +184,7 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
   let leafCursor = 0;
   const visited = new Set<string>();
   const build = (person: PersonDetail, depth: number): TreeNode | null => {
-    if (depth >= MAX_DEPTH || visited.has(person.id)) {
+    if (depth >= MAX_DEPTH - 1 || visited.has(person.id)) {
       if (visited.has(person.id)) return null;
       visited.add(person.id);
       return { person, depth, x: 0, children: [] };
