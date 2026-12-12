@@ -12,6 +12,7 @@ import type { ClanDetail } from "@/lib/queries/clan-detail";
 import type { PersonDetail } from "@/lib/queries/persons";
 import { formatPartialDate } from "@/lib/partialDate";
 import { bloodlineIds } from "@/lib/bloodline";
+import { isNgoSurname } from "@/lib/surname";
 import { ensurePdfFontRegistered, PDF_FONT_FAMILY } from "./registerFont";
 
 const PAGE_W = 595;
@@ -51,7 +52,8 @@ interface Props { clan: ClanDetail; data: ClanBookData; photoByPersonId?: Map<st
 
 export function PersonProfileBookPdf({ clan, data, photoByPersonId }: Props) {
   ensurePdfFontRegistered();
-  const personById = new Map(data.persons.map((p) => [p.id, p]));
+  const ngoPersons = data.persons.filter((person) => isNgoSurname(person.full_name));
+  const personById = new Map(ngoPersons.map((p) => [p.id, p]));
   const spouseByPerson = new Map<string, string[]>();
   const childrenByPerson = new Map<string, string[]>();
   const fatherByChild = new Map<string, string>();
@@ -79,7 +81,7 @@ export function PersonProfileBookPdf({ clan, data, photoByPersonId }: Props) {
     data.families,
   );
   const people = [...data.persons]
-    .filter((person) => bloodline.has(person.id) || rootSpouseIds.has(person.id))
+    .filter((person) => isNgoSurname(person.full_name) && (bloodline.has(person.id) || rootSpouseIds.has(person.id)))
     .sort((a, b) => (a.generation ?? Number.MAX_SAFE_INTEGER) - (b.generation ?? Number.MAX_SAFE_INTEGER) || compareChildren(a, b) || a.full_name.localeCompare(b.full_name, "vi"));
 
   return <Document title={`Sổ gia phả - ${clan.name}`} author="Dòng Họ Việt" subject="Hồ sơ từng người trong sổ gia phả">
