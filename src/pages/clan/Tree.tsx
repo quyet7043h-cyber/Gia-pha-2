@@ -41,12 +41,14 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { canEditClan, effectiveRole, useClanContext } from "@/hooks/useClanContext";
 import {
+  addInlawGhosts,
   pickDefaultFocal,
   toFamilyChart,
 } from "@/lib/familyChartAdapter";
 import { getSignedPhotoUrlMap, PHOTO_URL_STALE_MS } from "@/lib/photoUpload";
 import { queryKeys } from "@/lib/queries/keys";
 import {
+  getInlawGhostSpouses,
   listLinksForClan,
   listLinksForPerson,
 } from "@/lib/queries/person-links";
@@ -60,7 +62,6 @@ import { LineageContent } from "@/pages/clan/MyLineage";
 import { track } from "@/lib/analytics";
 import { matchesName } from "@/lib/unaccent";
 import { bloodlineIds } from "@/lib/bloodline";
-import { isNgoSurname } from "@/lib/surname";
 import type { ClanDetail } from "@/lib/queries/clan-detail";
 import { getTreeData } from "@/lib/queries/tree";
 
@@ -296,7 +297,6 @@ export default function Tree() {
       [
         ...new Set(
           (data?.persons ?? [])
-            .filter((p) => isNgoSurname(p.full_name))
             .map((p) => p.photo_path)
             .filter((p): p is string => !!p),
         ),
@@ -310,20 +310,26 @@ export default function Tree() {
     staleTime: PHOTO_URL_STALE_MS,
   });
 
-  // Chỉ dựng sơ đồ từ người mang họ Ngô. Các quan hệ hôn nhân vẫn
-  // lấy từ dữ liệu gốc, nhưng người khác họ không được tạo thành thẻ.
-  const ngoPersons = useMemo(
-    () => (data?.persons ?? []).filter((p) => isNgoSurname(p.full_name)),
-    [data],
-  );
-  const ngoTreeData = useMemo(
-    () => (data ? { ...data, persons: ngoPersons } : null),
-    [data, ngoPersons],
-  );
+  // Ghost spouses: peer-clan spouses of locally-mirrored inlaws,
+  // synthesised onto the local tree as dashed-border placeholder
+  // cards. Loaded in parallel with the main tree data — when missing,
+  // the tree still renders without ghosts so a slow Edge call never
+  // blocks the main view.
+  const { data: ghostSpouses } = useQuery({
+    queryKey: queryKeys.inlawGhostSpouses(clan.id, userId),
+    queryFn: () => getInlawGhostSpouses(clan.id),
+    enabled: !!userId,
+    staleTime: 60_000,
+  });
+
   const f3Data = useMemo(() => {
-    if (!ngoTreeData) return null;
-    return toFamilyChart(ngoTreeData.persons, ngoTreeData.families, photoUrls);
-  }, [ngoTreeData, photoUrls]);
+    if (!data) return null;
+    const base = toFamilyChart(data.persons, data.families, photoUrls);
+    if (ghostSpouses && ghostSpouses.length > 0) {
+      addInlawGhosts(base, ghostSpouses);
+    }
+    return base;
+  }, [data, photoUrls, ghostSpouses]);
 
   // Persons with an active cross-clan in-law link — used to decorate
   // their card with a "↔" badge. We only need the set of ids; the
@@ -400,8 +406,8 @@ export default function Tree() {
   // Cached so the "Về mặc định" button can compare cheaply and the
   // initialisation effect below doesn't recompute on every render.
   const defaultFocal = useMemo(
-    () => (ngoPersons.length ? pickDefaultFocal(ngoPersons) : null),
-    [ngoPersons],
+    () => (data ? pickDefaultFocal(data.persons) : null),
+    [data],
   );
   useEffect(() => {
     if (defaultFocal && focal === null) {
@@ -413,8 +419,8 @@ export default function Tree() {
   // định" hint so the user knows what they're switching away from.
   const focalName = useMemo(() => {
     if (!data || !focal) return null;
-    return ngoPersons.find((p) => p.id === focal)?.full_name ?? null;
-  }, [ngoPersons, focal]);
+    return data.persons.find((p) => p.id === focal)?.full_name ?? null;
+  }, [data, focal]);
 
   // Xuất ảnh cây ĐANG HIỂN THỊ (người trung tâm + mức zoom hiện tại) ra PNG.
   // Chụp thẳng khung .f3 bằng html-to-image (card là SVG thuần nên serialize
@@ -1109,13 +1115,13 @@ export default function Tree() {
   const SEARCH_CAP = 50;
   const { matches, totalMatched } = useMemo(() => {
     if (!data || !search.trim()) return { matches: [], totalMatched: 0 };
-    const filtered = ngoPersons.filter((p) => matchesName(p.full_name, search));
+    const filtered = data.persons.filter((p) => matchesName(p.full_name, search));
     return { matches: filtered.slice(0, SEARCH_CAP), totalMatched: filtered.length };
-  }, [ngoPersons, search]);
+  }, [data, search]);
 
   // Ô "Đặt người trung tâm" — dùng CHUNG cho cả cây 2D và 3D.
   const focalSearch =
-    ngoPersons.length > 0 ? (
+    data && data.persons.length > 0 ? (
       <div className="relative print-hide">
         <div className="flex items-end gap-2">
           <div className="flex-1 min-w-0">
@@ -1368,14 +1374,14 @@ export default function Tree() {
         <p className="text-muted-foreground">Đang tải cây…</p>
       )}
 
-      {!isLoading && data && ngoPersons.length === 0 && (
+      {!isLoading && data && data.persons.length === 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Chưa có người họ Ngô</CardTitle>
+            <CardTitle>Chưa có dữ liệu</CardTitle>
             <CardDescription>
               {canEdit
-                ? "Chưa tìm thấy người mang họ Ngô. Hãy kiểm tra họ tên đã nhập."
-                : "Dòng họ hiện chưa có người mang họ Ngô trong dữ liệu."}
+                ? "Bắt đầu bằng cách thêm Thuỷ tổ (đời 1), hoặc nhập sẵn từ Excel."
+                : "Quản trị/biên tập viên sẽ thêm thành viên trước."}
             </CardDescription>
           </CardHeader>
           {canEdit && (
