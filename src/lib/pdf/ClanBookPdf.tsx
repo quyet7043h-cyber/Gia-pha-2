@@ -1451,7 +1451,7 @@ function TreeDiagramPage({
   const spousesToShow = (id: string): PersonDetail[] =>
     (spousesByPerson.get(id) ?? [])
       .map((sid) => personById.get(sid))
-      .filter((s): s is PersonDetail => !!s && (!memberFilter || memberFilter.has(s.id)) && !lineagePrimaries.has(s.id))
+      .filter((s): s is PersonDetail => !!s && !lineagePrimaries.has(s.id))
       .slice(0, 2);
   // Ai đã được vẽ như ô vợ/chồng → không cho rơi vào lưới "người rời rạc".
   const shownAsSpouse = new Set<string>();
