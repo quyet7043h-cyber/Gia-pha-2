@@ -31,6 +31,7 @@ import {
   SegmentedControl,
 } from "@/components/ui/segmented-control";
 import { pickDefaultFocal, toFamilyChart } from "@/lib/familyChartAdapter";
+import { isNgoSurname } from "@/lib/surname";
 import {
   fetchPublicClanView,
   fetchShareView,
@@ -216,7 +217,7 @@ useEffect(() => {
   // very first paint instead of racing the focal computation.
   if (data && focal === null) {
     const def = pickDefaultFocal(
-      data.persons.map((p) => ({
+      data.persons.filter((p) => isNgoSurname(p.full_name)).map((p) => ({
         id: p.id,
         full_name: p.full_name,
         gender: p.gender,
@@ -236,7 +237,7 @@ useEffect(() => {
   const f3Data = useMemo(() => {
     if (!data) return null;
     const photoByPath = new Map<string, string>();
-    const adapted = data.persons.map((p) => {
+    const adapted = data.persons.filter((p) => isNgoSurname(p.full_name)).map((p) => {
       const synthetic = p.photo_url ? `share/${p.id}` : null;
       if (synthetic && p.photo_url) photoByPath.set(synthetic, p.photo_url);
       return {
@@ -262,7 +263,7 @@ useEffect(() => {
   const tree3dData: TreeData | null = useMemo(() => {
     if (!data) return null;
     return {
-      persons: data.persons.map((p) => ({
+      persons: data.persons.filter((p) => isNgoSurname(p.full_name)).map((p) => ({
         id: p.id,
         full_name: p.full_name,
         gender: p.gender,
@@ -288,7 +289,7 @@ useEffect(() => {
     const m = new Map<string, string>();
     if (data)
       for (const p of data.persons)
-        if (p.photo_url) m.set(`share/${p.id}`, p.photo_url);
+        if (isNgoSurname(p.full_name) && p.photo_url) m.set(`share/${p.id}`, p.photo_url);
     return m;
   }, [data]);
 
@@ -300,7 +301,7 @@ useEffect(() => {
     // Tập huyết thống để đánh dấu dâu/rể (viền đứt) chính xác.
     const blood = data
       ? bloodlineIds(
-          data.persons.map((p) => ({
+          data.persons.filter((p) => isNgoSurname(p.full_name)).map((p) => ({
             id: p.id,
             is_root: p.is_root,
             birth_family_id: p.birth_family_id,
@@ -507,7 +508,7 @@ useEffect(() => {
     if (!data || !search.trim()) return [];
     const needle = normalize(search.trim());
     return data.persons
-      .filter((p) => normalize(p.full_name).includes(needle))
+      .filter((p) => isNgoSurname(p.full_name) && normalize(p.full_name).includes(needle))
       .slice(0, 5);
   }, [data, search]);
 
