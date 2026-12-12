@@ -1,3 +1,4 @@
+import { isNgoSurname } from "@/lib/surname";
 import {
   Circle,
   Document,
@@ -431,7 +432,8 @@ export function ClanBookPdf({ clan, data, include, photoByPersonId, coverByItemI
     lost: "Thất lạc",
   };
 
-  const { persons, families } = data;
+  const persons = data.persons.filter((person) => isNgoSurname(person.full_name));
+  const { families } = data;
   const branchById = new Map(data.branches.map((b) => [b.id, b.name]));
   const personById = new Map(persons.map((p) => [p.id, p]));
 
