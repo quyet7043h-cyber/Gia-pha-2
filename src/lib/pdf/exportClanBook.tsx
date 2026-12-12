@@ -6,7 +6,6 @@ import { getSignedPhotoUrlMap } from "@/lib/photoUpload";
 import { getClanBookData } from "@/lib/queries/clan-book";
 import type { ClanDetail } from "@/lib/queries/clan-detail";
 import { getOrCreateTreeShareLink } from "@/lib/queries/share-links";
-import { isNgoSurname } from "@/lib/surname";
 
 export interface ExportClanBookOptions {
   tree?: boolean;
@@ -27,7 +26,7 @@ export async function downloadClanBookPdf(
 ): Promise<{ filename: string; bytes: number }> {
   const data = await getClanBookData(clan.id);
   const [photoByPersonId, coverByItemId] = await Promise.all([
-    fetchPhotoDataUris(data.persons.filter((person) => isNgoSurname(person.full_name))),
+    fetchPhotoDataUris(data.persons),
     fetchCoverDataUris([
       ...data.heritage.map((h) => ({ id: h.id, path: h.cover_path, url: h.cover_url })),
       ...data.restingPlaces.map((r) => ({ id: r.id, path: r.cover_path })),
