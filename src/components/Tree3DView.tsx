@@ -9,7 +9,6 @@ import { CanvasTexture, LinearFilter, Object3D, Sprite, SpriteMaterial, SRGBColo
 import SpriteText from "three-spritetext";
 
 import { bloodlineIds } from "@/lib/bloodline";
-import { isNgoSurname } from "@/lib/surname";
 import { displayGen } from "@/lib/displayGeneration";
 import { getSignedPhotoUrlMap, PHOTO_URL_STALE_MS } from "@/lib/photoUpload";
 import { getTreeData, type TreeData } from "@/lib/queries/tree";
@@ -160,13 +159,12 @@ function buildGraph(
   photoUrls: Map<string, string> | undefined,
   pal: Palette,
 ): { nodes: GNode[]; links: GLink[] } {
-  const persons = data.persons.filter((p) => isNgoSurname(p.full_name));
-  const personById = new Map(persons.map((p) => [p.id, p]));
+  const personById = new Map(data.persons.map((p) => [p.id, p]));
   const famById = new Map(data.families.map((f) => [f.id, f]));
   // Huyết thống = thuỷ tổ + toàn bộ hậu duệ (truy cạnh cha→con từ gốc). Đúng cả
   // khi dâu/rể có cha/mẹ được ghi — họ vẫn KHÔNG thuộc dòng máu. Dùng chung với
   // cây 2D để nhất quán.
-  const blood = bloodlineIds(persons, data.families);
+  const blood = bloodlineIds(data.persons, data.families);
   const isLineage = (id: string | null | undefined) => !!id && blood.has(id);
 
   // Bản đồ vợ/chồng (từ các gia đình) để suy ra đời cho dâu/rể + kéo họ hiện ra.
@@ -183,14 +181,14 @@ function buildGraph(
   }
 
   // Người được đưa vào: huyết thống, HOẶC dâu/rể có vợ/chồng là huyết thống.
-  const included = persons.filter(
+  const included = data.persons.filter(
     (p) =>
       isLineage(p.id) ||
       (spouseOf.get(p.id) ?? []).some((s) => isLineage(s)),
   );
   const ids = new Set(included.map((p) => p.id));
 
-  const tierOf = (p: (typeof persons)[number]) => {
+  const tierOf = (p: (typeof data.persons)[number]) => {
     if (isLineage(p.id)) return p.generation ?? null;
     // Dâu/rể → lấy đời của vợ/chồng huyết thống.
     for (const s of spouseOf.get(p.id) ?? []) {
@@ -325,7 +323,6 @@ export function Tree3DView({
       injectedData
         ? []
         : (fetchedData?.persons ?? [])
-            .filter((p) => isNgoSurname(p.full_name))
             .map((p) => p.photo_path)
             .filter((p): p is string => !!p),
     [fetchedData, injectedData],
@@ -355,7 +352,7 @@ export function Tree3DView({
   // Số node dựng cùng lúc — mobile ít hơn nhiều (bộ nhớ texture là thủ phạm crash).
   const cap = isMobile ? 180 : RENDER_CAP;
   // Tự bật mở-rộng-dần khi họ đông (> cap người); người dùng ghi đè được.
-  const nodeCount = data?.persons?.filter((p) => isNgoSurname(p.full_name)).length ?? 0;
+  const nodeCount = data?.persons?.length ?? 0;
   const expandable = expandOverride ?? nodeCount > cap;
 
   useEffect(() => {
