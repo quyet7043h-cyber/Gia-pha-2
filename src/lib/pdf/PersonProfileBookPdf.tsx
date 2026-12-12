@@ -20,30 +20,30 @@ const PHOTO_W = 104;
 const PHOTO_H = 139;
 
 const styles = StyleSheet.create({
-  page: { width: PAGE_W, height: PAGE_H, paddingTop: 28, paddingBottom: 28, paddingHorizontal: PAD, fontFamily: PDF_FONT_FAMILY, fontSize: 10, color: "#111111", backgroundColor: "#FFFFFF" },
+  page: { width: PAGE_W, height: PAGE_H, paddingTop: 28, paddingBottom: 28, paddingHorizontal: PAD, fontFamily: PDF_FONT_FAMILY, fontSize: 11.5, color: "#111111", backgroundColor: "#FFFFFF" },
   contentFrame: { marginLeft: -12, marginRight: -12, borderLeftWidth: 1.6, borderRightWidth: 1.6, borderColor: "#111111" },
   topDots: { width: 300, alignSelf: "center", marginTop: 2, marginBottom: 18, textAlign: "center", fontSize: 8, letterSpacing: 1.2 },
   headerArea: { position: "relative", minHeight: 0, paddingRight: 125 },
   row: { flexDirection: "row", alignItems: "flex-end", marginBottom: 8 },
-  label: { fontSize: 10.5, marginRight: 5 },
-  field: { flex: 1, minHeight: 15, borderBottomWidth: 0.55, borderBottomColor: "#777777", borderBottomStyle: "dotted", paddingBottom: 2 },
+  label: { fontSize: 11.5, marginRight: 5 },
+  field: { flex: 1, minHeight: 18, borderBottomWidth: 0.55, borderBottomColor: "#777777", borderBottomStyle: "dotted", paddingBottom: 2 },
   shortField: { width: 92, minHeight: 15, borderBottomWidth: 0.55, borderBottomColor: "#777777", borderBottomStyle: "dotted", paddingBottom: 2 },
   mediumField: { width: 155, minHeight: 15, borderBottomWidth: 0.55, borderBottomColor: "#777777", borderBottomStyle: "dotted", paddingBottom: 2 },
   photoBox: { position: "absolute", right: 0, top: 0, width: PHOTO_W, height: PHOTO_H, borderWidth: 0.8, borderColor: "#888888", alignItems: "center", justifyContent: "center" },
   photo: { width: PHOTO_W, height: PHOTO_H, objectFit: "cover" },
-  photoHint: { textAlign: "center", color: "#555555", fontSize: 9, lineHeight: 1.5 },
+  photoHint: { textAlign: "center", color: "#555555", fontSize: 11.5, lineHeight: 1.5 },
   sectionTitle: { fontSize: 11.5, fontWeight: 700, marginTop: 0, marginBottom: 6 },
   childrenTable: { borderWidth: 0.65, borderColor: "#777777", marginBottom: 17 },
-  tableRow: { flexDirection: "row", minHeight: 20 },
+  tableRow: { flexDirection: "row", minHeight: 23 },
   headerCell: { backgroundColor: "#F1F1F1", fontWeight: 700, textAlign: "center", justifyContent: "center" },
-  cell: { paddingHorizontal: 5, paddingVertical: 3, justifyContent: "center", borderRightWidth: 0.5, borderBottomWidth: 0.5, borderColor: "#888888", fontSize: 8.8 },
+  cell: { paddingHorizontal: 5, paddingVertical: 3, justifyContent: "center", borderRightWidth: 0.5, borderBottomWidth: 0.5, borderColor: "#888888", fontSize: 11.5 },
   cStt: { width: 42, textAlign: "center" }, cName: { width: 205 }, cGender: { width: 74, textAlign: "center" }, cBirth: { width: 88, textAlign: "center" }, cNote: { width: 125 },
   bottomRow: { flexDirection: "row", alignItems: "flex-end", marginBottom: 8 },
-  bottomLabel: { fontSize: 10.5, marginRight: 4 },
+  bottomLabel: { fontSize: 11.5, marginRight: 4 },
   halfField: { flex: 1, minHeight: 15, borderBottomWidth: 0.55, borderBottomColor: "#777777", borderBottomStyle: "dotted", paddingBottom: 2, marginRight: 18 },
   halfFieldLast: { flex: 1, minHeight: 15, borderBottomWidth: 0.55, borderBottomColor: "#777777", borderBottomStyle: "dotted", paddingBottom: 2 },
   noteTitle: { fontSize: 11.5, fontWeight: 700, marginTop: 10, marginBottom: 6 },
-  noteLine: { minHeight: 20, borderBottomWidth: 0.55, borderBottomColor: "#777777", borderBottomStyle: "dotted", paddingBottom: 3, marginBottom: 3, fontSize: 9.5 },
+  noteLine: { minHeight: 23, borderBottomWidth: 0.55, borderBottomColor: "#777777", borderBottomStyle: "dotted", paddingBottom: 3, marginBottom: 3, fontSize: 11.5 },
 });
 
 interface Props { clan: ClanDetail; data: ClanBookData; photoByPersonId?: Map<string, string>; }
