@@ -1,4 +1,3 @@
-import { isNgoSurname } from "@/lib/surname";
 import {
   Circle,
   Document,
@@ -432,9 +431,8 @@ export function ClanBookPdf({ clan, data, include, photoByPersonId, coverByItemI
     lost: "Thất lạc",
   };
 
-  // Chỉ xuất thẻ người họ Ngô; giữ toàn bộ dữ liệu tra cứu để các trường
-  // cha mẹ, vợ/chồng, con trên thẻ vẫn hiện đủ cả người khác họ.
-  const persons = data.persons.filter((person) => isNgoSurname(person.full_name));
+  // Xuất sổ gia phả toàn dòng họ: giữ tất cả thành viên, gồm cả dâu/rể.
+  const persons = data.persons;
   const { families } = data;
   const branchById = new Map(data.branches.map((b) => [b.id, b.name]));
   const personById = new Map(data.persons.map((p) => [p.id, p]));
@@ -565,7 +563,7 @@ export function ClanBookPdf({ clan, data, include, photoByPersonId, coverByItemI
       treeCovered.add(cur);
       for (const cid of childrenByParent.get(cur) ?? []) {
         const c = personById.get(cid);
-        if (c && isNgoSurname(c.full_name) && c.generation !== null && !treeCovered.has(cid)) q.push(cid);
+        if (c && c.generation !== null && !treeCovered.has(cid)) q.push(cid);
       }
     }
   };
@@ -642,11 +640,6 @@ export function ClanBookPdf({ clan, data, include, photoByPersonId, coverByItemI
           Một vài quy ước sử dụng trong cuốn gia phả này.
         </Text>
         <Text style={styles.prefaceItem}>
-          - Sơ đồ và danh bạ chỉ lập thẻ cho người mang họ Ngô. Trong hồ sơ
-          {" "}của mỗi người họ Ngô, thông tin cha mẹ, vợ/chồng và các con vẫn
-          {" "}được ghi đầy đủ theo dữ liệu gia phả, kể cả người khác họ.
-        </Text>
-        <Text style={styles.prefaceItem}>
           - Cuốn sách còn gồm các phần: Mộ phần &amp; tro cốt, và Di sản
           {" "}&amp; Văn hoá (từ đường, tục lệ, giai thoại, tư liệu của dòng họ).
         </Text>
@@ -689,7 +682,6 @@ export function ClanBookPdf({ clan, data, include, photoByPersonId, coverByItemI
           spousesByPerson,
           genOffset: clan.generation_offset ?? 0,
           budget: include?.treePerPage,
-          memberFilter: new Set(persons.map((person) => person.id)),
           showLivingFullDob: clan.display_living_full_dob,
         })}
 
