@@ -311,7 +311,7 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
     const x = node.x - CARD_W / 2;
     // Mỗi từ nằm trên một dòng riêng; chữ trong từng từ vẫn đọc ngang.
     // Ví dụ: "Ngô" ở trên, "Linh" ở ngay dòng bên dưới.
-    const nameWords = node.person.full_name.trim().split(/\\s+/).filter(Boolean);
+    const nameWords = node.person.full_name.trim().split(/\s+/).filter(Boolean);
     const nameLineHeight = 11;
     const nameTop = y + 15;
     const dateY = y + CARD_H - 7;
