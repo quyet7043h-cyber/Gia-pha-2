@@ -69,8 +69,7 @@ export function PersonProfileBookPdf({ clan, data, photoByPersonId }: Props) {
   for (const ids of childrenByPerson.values()) ids.sort((a, b) => compareChildren(personById.get(a), personById.get(b)));
   const rootPerson = data.persons.find((person) => person.is_root);
   const rootGeneration = rootPerson?.generation ?? 1;
-  // Chỉ xuất người thuộc dòng huyết thống; giữ riêng vợ/chồng của Thủy tổ
-  // vì theo quy ước gia phả, cả hai đều được ghi nhận ở hàng Thủy tổ.
+  // Vẫn nhận diện vợ/chồng của Thủy tổ để ghi đúng hàng Thủy tổ trên hồ sơ.
   const rootSpouseIds = new Set(rootPerson ? spouseByPerson.get(rootPerson.id) ?? [] : []);
   const people = [...data.persons]
     .filter((person) => isNgoSurname(person.full_name))
