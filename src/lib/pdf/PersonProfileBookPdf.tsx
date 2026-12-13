@@ -192,14 +192,31 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
   const build = (person: PersonDetail, depth: number): TreeNode | null => {
     if (visited.has(person.id)) return null;
     visited.add(person.id);
-    const childNodes =
-      depth < MAX_DEPTH - 1
-        ? (children.get(person.id) ?? [])
-            .map((id) => personById.get(id))
-            .filter((p): p is PersonDetail => !!p)
-            .map((p) => build(p, depth + 1))
-            .filter((n): n is TreeNode => !!n)
-        : [];
+    const childNodes: TreeNode[] = [];
+    if (depth < MAX_DEPTH - 1) {
+      const childIds = (children.get(person.id) ?? []).filter((id) => personById.has(id));
+      for (let index = 0; index < childIds.length; index++) {
+        const childPerson = personById.get(childIds[index]);
+        if (!childPerson) continue;
+        const childNode = build(childPerson, depth + 1);
+        if (childNode) childNodes.push(childNode);
+
+        // Tạo khoảng tách giữa hai nhánh gia đình khác nhau.
+        // Không thêm khoảng này giữa các ô đời 5 cùng cha/mẹ để giữ chúng sát nhau.
+        const nextPerson = childIds[index + 1]
+          ? personById.get(childIds[index + 1])
+          : undefined;
+        const nextHasBranch = nextPerson
+          ? (children.get(nextPerson.id)?.length ?? 0) > 0
+          : false;
+        if (
+          index < childIds.length - 1 &&
+          (childNode?.children.length || nextHasBranch)
+        ) {
+          cursor += FAMILY_GAP;
+        }
+      }
+    }
 
     let x: number;
     if (childNodes.length) {
