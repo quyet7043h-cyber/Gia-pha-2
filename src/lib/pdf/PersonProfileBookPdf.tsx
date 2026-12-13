@@ -186,73 +186,89 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
     children: TreeNode[];
     left: number;
     right: number;
+    span: number;
+    childSlotWidth: number;
   };
-  let cursor = 0;
   const visited = new Set<string>();
   const build = (person: PersonDetail, depth: number): TreeNode | null => {
     if (visited.has(person.id)) return null;
     visited.add(person.id);
     const childNodes: TreeNode[] = [];
     if (depth < MAX_DEPTH - 1) {
-      const childIds = (children.get(person.id) ?? []).filter((id) => personById.has(id));
-      for (let index = 0; index < childIds.length; index++) {
-        const childPerson = personById.get(childIds[index]);
+      for (const childId of children.get(person.id) ?? []) {
+        const childPerson = personById.get(childId);
         if (!childPerson) continue;
         const childNode = build(childPerson, depth + 1);
         if (childNode) childNodes.push(childNode);
-
-        // Tạo khoảng tách giữa hai nhánh gia đình khác nhau.
-        // Không thêm khoảng này giữa các ô đời 5 cùng cha/mẹ để giữ chúng sát nhau.
-        const nextPerson = childIds[index + 1]
-          ? personById.get(childIds[index + 1])
-          : undefined;
-        const nextHasBranch = nextPerson
-          ? (children.get(nextPerson.id)?.length ?? 0) > 0
-          : false;
-        if (
-          index < childIds.length - 1 &&
-          (childNode?.children.length || nextHasBranch)
-        ) {
-          cursor += FAMILY_GAP;
-        }
       }
-    }
-
-    let x: number;
-    if (childNodes.length) {
-      // Đặt cha/mẹ ở chính giữa cụm con để nhánh tỏa cân đối sang trái và phải.
-      x = (childNodes[0].x + childNodes[childNodes.length - 1].x) / 2;
-    } else {
-      x = cursor + CARD_W / 2;
-      // Riêng các ô đời 5 đặt gần sát nhau để tận dụng chiều ngang sơ đồ.
-      cursor += CARD_W + (depth === MAX_DEPTH - 1 ? 1 : SIBLING_GAP);
     }
     return {
       person,
       depth,
-      x,
+      x: 0,
       children: childNodes,
-      left: childNodes.length ? childNodes[0].left : x - CARD_W / 2,
-      right: childNodes.length ? childNodes[childNodes.length - 1].right : x + CARD_W / 2,
+      left: 0,
+      right: 0,
+      span: CARD_W,
+      childSlotWidth: CARD_W,
     };
   };
 
   const tree: TreeNode[] = [];
   for (const root of rootList) {
     const node = build(root, 0);
-    if (node) {
-      tree.push(node);
-      cursor += FAMILY_GAP;
-    }
+    if (node) tree.push(node);
   }
-  // Phòng trường hợp dữ liệu có nhánh vòng/lẻ không được nhận diện là gốc.
+  // Bổ sung các nhánh lẻ chưa được nối về gốc do dữ liệu quan hệ thiếu.
   for (const person of ngoPeople.slice().sort(compare)) {
     if (visited.has(person.id)) continue;
     const node = build(person, 0);
-    if (node) {
-      tree.push(node);
-      cursor += FAMILY_GAP;
+    if (node) tree.push(node);
+  }
+
+  // BƯỚC 1: tính trước chiều rộng của từng nhánh.
+  // Mỗi người con được cấp một "làn" có cùng chiều rộng trong cùng một gia đình,
+  // lấy theo nhánh con rộng nhất. Nhờ vậy các con cách đều nhau thay vì bị dồn
+  // theo số lượng hậu duệ của từng nhánh như thuật toán xếp lá tuần tự trước đây.
+  const measure = (node: TreeNode): number => {
+    if (!node.children.length) {
+      node.span = CARD_W;
+      return node.span;
     }
+    const childWidths = node.children.map(measure);
+    node.childSlotWidth = Math.max(CARD_W, ...childWidths);
+    const gap = node.depth + 1 === MAX_DEPTH - 1 ? 1 : FAMILY_GAP;
+    node.span =
+      node.children.length * node.childSlotWidth +
+      (node.children.length - 1) * gap;
+    return node.span;
+  };
+  tree.forEach(measure);
+
+  // BƯỚC 2: đặt tâm từng nhánh đối xứng quanh cha/mẹ.
+  // Cha/mẹ nằm đúng giữa cụm con; mỗi người con có khoảng cách tâm bằng nhau.
+  const layout = (node: TreeNode, centerX: number) => {
+    node.x = centerX;
+    node.left = centerX - node.span / 2;
+    node.right = centerX + node.span / 2;
+    if (!node.children.length) return;
+    const gap = node.depth + 1 === MAX_DEPTH - 1 ? 1 : FAMILY_GAP;
+    const step = node.childSlotWidth + gap;
+    const firstCenter = centerX - (node.children.length - 1) * step / 2;
+    node.children.forEach((child, index) => {
+      layout(child, firstCenter + index * step);
+    });
+  };
+
+  // Căn giữa toàn bộ các cây gốc trên trang, giữ khoảng cách riêng giữa các cây.
+  const forestGap = FAMILY_GAP * 2;
+  const forestWidth =
+    tree.reduce((sum, node) => sum + node.span, 0) +
+    Math.max(0, tree.length - 1) * forestGap;
+  let forestCursor = -forestWidth / 2;
+  for (const root of tree) {
+    layout(root, forestCursor + root.span / 2);
+    forestCursor += root.span + forestGap;
   }
 
   const allNodes: TreeNode[] = [];
