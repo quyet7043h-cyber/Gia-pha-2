@@ -385,7 +385,7 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
           y={dateY}
           style={{
             fontFamily: PDF_FONT_FAMILY,
-            fontSize: 13.5,
+            fontSize: 11.5,
             fill: "#655B52",
             textAnchor: "middle",
           }}
