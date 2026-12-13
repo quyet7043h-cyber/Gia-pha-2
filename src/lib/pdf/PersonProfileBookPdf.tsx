@@ -186,7 +186,6 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
     left: number;
     right: number;
     span: number;
-    childSlotWidth: number;
   };
   const visited = new Set<string>();
   const build = (person: PersonDetail, depth: number): TreeNode | null => {
@@ -209,7 +208,6 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
       left: 0,
       right: 0,
       span: CARD_W,
-      childSlotWidth: CARD_W,
     };
   };
 
@@ -225,41 +223,41 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
     if (node) tree.push(node);
   }
 
-  // BƯỚC 1: tính trước chiều rộng của từng nhánh.
-  // Mỗi người con được cấp một "làn" có cùng chiều rộng trong cùng một gia đình,
-  // lấy theo nhánh con rộng nhất. Nhờ vậy các con cách đều nhau thay vì bị dồn
-  // theo số lượng hậu duệ của từng nhánh như thuật toán xếp lá tuần tự trước đây.
+  // Tính chiều rộng thật của từng nhánh: cộng chiều rộng các nhánh con,
+  // không nhân theo nhánh con rộng nhất (tránh phóng đại cấp số nhân).
   const measure = (node: TreeNode): number => {
     if (!node.children.length) {
       node.span = CARD_W;
       return node.span;
     }
-    const childWidths = node.children.map(measure);
-    node.childSlotWidth = Math.max(CARD_W, ...childWidths);
     const gap = node.depth + 1 === MAX_DEPTH - 1 ? 1 : FAMILY_GAP;
-    node.span =
-      node.children.length * node.childSlotWidth +
-      (node.children.length - 1) * gap;
+    const childrenWidth =
+      node.children.reduce((sum, child) => sum + measure(child), 0) +
+      Math.max(0, node.children.length - 1) * gap;
+    node.span = Math.max(CARD_W, childrenWidth);
     return node.span;
   };
   tree.forEach(measure);
 
-  // BƯỚC 2: đặt tâm từng nhánh đối xứng quanh cha/mẹ.
-  // Cha/mẹ nằm đúng giữa cụm con; mỗi người con có khoảng cách tâm bằng nhau.
+  // Đặt các nhánh con lần lượt trong vùng đã cấp, căn giữa toàn bộ cụm con
+  // ngay dưới cha/mẹ. Nhánh con rộng được cấp đúng bề rộng cần thiết.
   const layout = (node: TreeNode, centerX: number) => {
     node.x = centerX;
-    node.left = centerX - node.span / 2;
-    node.right = centerX + node.span / 2;
+    node.left = centerX - CARD_W / 2;
+    node.right = centerX + CARD_W / 2;
     if (!node.children.length) return;
     const gap = node.depth + 1 === MAX_DEPTH - 1 ? 1 : FAMILY_GAP;
-    const step = node.childSlotWidth + gap;
-    const firstCenter = centerX - (node.children.length - 1) * step / 2;
-    node.children.forEach((child, index) => {
-      layout(child, firstCenter + index * step);
-    });
+    const childrenWidth =
+      node.children.reduce((sum, child) => sum + child.span, 0) +
+      Math.max(0, node.children.length - 1) * gap;
+    let childCursor = centerX - childrenWidth / 2;
+    for (const child of node.children) {
+      layout(child, childCursor + child.span / 2);
+      childCursor += child.span + gap;
+    }
   };
 
-  // Căn giữa toàn bộ các cây gốc trên trang, giữ khoảng cách riêng giữa các cây.
+  // Căn giữa toàn bộ các cây gốc trên trang.
   const forestGap = FAMILY_GAP * 2;
   const forestWidth =
     tree.reduce((sum, node) => sum + node.span, 0) +
