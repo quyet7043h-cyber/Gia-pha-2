@@ -175,7 +175,6 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
   const MAX_DEPTH = 5;
   const CARD_W = 64;
   const CARD_H = 110;
-  const SIBLING_GAP = 5;
   const FAMILY_GAP = 16;
   const LEVEL_GAP = 30;
 
