@@ -285,7 +285,7 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
     : 0;
   const allRight = allNodes.length
     ? Math.max(...allNodes.map((node) => node.x + CARD_W / 2))
-    : Math.max(CARD_W, cursor - FAMILY_GAP - SIBLING_GAP);
+    : CARD_W;
   // Chừa lề trái để ghi nhãn đời giống sơ đồ gia phả mẫu.
   const LABEL_W = 38;
   const viewLeft = allLeft - LABEL_W;
