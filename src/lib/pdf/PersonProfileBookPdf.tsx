@@ -253,8 +253,10 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
   const allRight = allNodes.length
     ? Math.max(...allNodes.map((node) => node.x + CARD_W / 2))
     : Math.max(CARD_W, cursor - FAMILY_GAP - SIBLING_GAP);
-  const viewLeft = allLeft;
-  const contentW = Math.max(CARD_W, allRight - allLeft);
+  // Chừa lề trái để ghi nhãn đời giống sơ đồ gia phả mẫu.
+  const LABEL_W = 38;
+  const viewLeft = allLeft - LABEL_W;
+  const contentW = Math.max(CARD_W, allRight - allLeft) + LABEL_W;
   const contentH = MAX_DEPTH * CARD_H + (MAX_DEPTH - 1) * LEVEL_GAP;
   // A3 ngang trừ padding 30 pt mỗi bên: vùng vẽ xấp xỉ 1130 pt.
   const svgW = 1130;
@@ -268,6 +270,37 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
 
   const links: React.ReactNode[] = [];
   const cards: React.ReactNode[] = [];
+  // Nhãn đời nằm bên trái từng hàng, giống cách trình bày trong ảnh mẫu.
+  for (let depth = 0; depth < MAX_DEPTH; depth++) {
+    const rowY = depth * (CARD_H + LEVEL_GAP);
+    const labelY = rowY + CARD_H / 2 - 9;
+    cards.push(
+      <G key={`generation-label-${depth}`}>
+        <Rect
+          x={allLeft - LABEL_W + 3}
+          y={labelY}
+          width={27}
+          height={18}
+          rx={9}
+          fill="#FFF9EF"
+          stroke="#9A7B4F"
+          strokeWidth={0.8}
+        />
+        <Text
+          x={allLeft - LABEL_W + 16.5}
+          y={labelY + 12}
+          style={{
+            fontFamily: PDF_FONT_FAMILY,
+            fontSize: 7,
+            fill: "#5D4B35",
+            textAnchor: "middle",
+          }}
+        >
+          {`Đời ${depth + 1}`}
+        </Text>
+      </G>,
+    );
+  }
   const drawNode = (node: TreeNode) => {
     const y = node.depth * (CARD_H + LEVEL_GAP);
     const childY = (node.depth + 1) * (CARD_H + LEVEL_GAP);
