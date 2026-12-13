@@ -207,7 +207,8 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
       x = (childNodes[0].x + childNodes[childNodes.length - 1].x) / 2;
     } else {
       x = cursor + CARD_W / 2;
-      cursor += CARD_W + SIBLING_GAP;
+      // Riêng các ô đời 5 đặt gần sát nhau để tận dụng chiều ngang sơ đồ.
+      cursor += CARD_W + (depth === MAX_DEPTH - 1 ? 1 : SIBLING_GAP);
     }
     return {
       person,
