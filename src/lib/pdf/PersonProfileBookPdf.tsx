@@ -173,10 +173,10 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
   // Dàn cây theo từng cụm gia đình: các nhánh con nằm sát nhau bên dưới
   // cha/mẹ; khoảng trống chỉ đặt giữa các nhánh khác nhau để tránh chồng ô.
   const MAX_DEPTH = 5;
-  const CARD_W = 68;
+  const CARD_W = 54;
   const CARD_H = 100;
-  const SIBLING_GAP = 3;
-  const FAMILY_GAP = 8;
+  const SIBLING_GAP = 2;
+  const FAMILY_GAP = 4;
   const LEVEL_GAP = 35;
 
   type TreeNode = {
@@ -203,7 +203,9 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
 
     let x: number;
     if (childNodes.length) {
-      x = (childNodes[0].x + childNodes[childNodes.length - 1].x) / 2;
+      // Đặt cha/mẹ lệch về phía con đầu tiên thay vì chính giữa cả cụm con,
+      // giúp giảm bề ngang tổng thể mà vẫn giữ các nhánh nối riêng, không đè lên ô.
+      x = childNodes[0].x;
     } else {
       x = cursor + CARD_W / 2;
       cursor += CARD_W + SIBLING_GAP;
@@ -312,7 +314,7 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
     // Mỗi từ nằm trên một dòng riêng; chữ trong từng từ vẫn đọc ngang.
     // Ví dụ: "Ngô" ở trên, "Linh" ở ngay dòng bên dưới.
     const nameWords = node.person.full_name.trim().split(/\s+/).filter(Boolean);
-    const nameLineHeight = 11;
+    const nameLineHeight = 9.5;
     const nameTop = y + 15;
     const dateY = y + CARD_H - 7;
     cards.push(
@@ -334,7 +336,7 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
             y={nameTop + index * nameLineHeight}
             style={{
               fontFamily: PDF_FONT_FAMILY,
-              fontSize: 8.5,
+              fontSize: 7.5,
               fontWeight: 700,
               fill: "#211A16",
               textAnchor: "middle",
@@ -348,7 +350,7 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
           y={dateY}
           style={{
             fontFamily: PDF_FONT_FAMILY,
-            fontSize: 6,
+            fontSize: 5.5,
             fill: "#655B52",
             textAnchor: "middle",
           }}
