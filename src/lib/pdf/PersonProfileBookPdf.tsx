@@ -348,7 +348,7 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
     // Ví dụ: "Ngô" ở trên, "Linh" ở ngay dòng bên dưới.
     const nameWords = node.person.full_name.trim().split(/\s+/).filter(Boolean);
     // Tự tăng cỡ chữ tối đa theo số dòng tên, tránh tên dài tràn xuống ngày sinh/mất.
-    const nameFontSize = Math.min(16, 78 / Math.max(nameWords.length, 1) / 1.12 + 4);
+    const nameFontSize = Math.min(18, 78 / Math.max(nameWords.length, 1) / 1.12 + 6);
     const nameLineHeight = nameFontSize * 1.12;
     const nameTop = y + 17;
     const dateY = y + CARD_H - 8;
@@ -385,7 +385,7 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
           y={dateY}
           style={{
             fontFamily: PDF_FONT_FAMILY,
-            fontSize: 11.5,
+            fontSize: 13.5,
             fill: "#655B52",
             textAnchor: "middle",
           }}
