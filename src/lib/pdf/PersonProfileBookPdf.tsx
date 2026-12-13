@@ -173,11 +173,11 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
   // Dàn cây theo từng cụm gia đình: các nhánh con nằm sát nhau bên dưới
   // cha/mẹ; khoảng trống chỉ đặt giữa các nhánh khác nhau để tránh chồng ô.
   const MAX_DEPTH = 5;
-  const CARD_W = 54;
-  const CARD_H = 100;
-  const SIBLING_GAP = 2;
-  const FAMILY_GAP = 4;
-  const LEVEL_GAP = 35;
+  const CARD_W = 64;
+  const CARD_H = 110;
+  const SIBLING_GAP = 5;
+  const FAMILY_GAP = 16;
+  const LEVEL_GAP = 30;
 
   type TreeNode = {
     person: PersonDetail;
@@ -203,9 +203,8 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
 
     let x: number;
     if (childNodes.length) {
-      // Đặt cha/mẹ lệch về phía con đầu tiên thay vì chính giữa cả cụm con,
-      // giúp giảm bề ngang tổng thể mà vẫn giữ các nhánh nối riêng, không đè lên ô.
-      x = childNodes[0].x;
+      // Đặt cha/mẹ ở chính giữa cụm con để nhánh tỏa cân đối sang trái và phải.
+      x = (childNodes[0].x + childNodes[childNodes.length - 1].x) / 2;
     } else {
       x = cursor + CARD_W / 2;
       cursor += CARD_W + SIBLING_GAP;
@@ -314,9 +313,11 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
     // Mỗi từ nằm trên một dòng riêng; chữ trong từng từ vẫn đọc ngang.
     // Ví dụ: "Ngô" ở trên, "Linh" ở ngay dòng bên dưới.
     const nameWords = node.person.full_name.trim().split(/\s+/).filter(Boolean);
-    const nameLineHeight = 9.5;
-    const nameTop = y + 15;
-    const dateY = y + CARD_H - 7;
+    // Tự tăng cỡ chữ tối đa theo số dòng tên, tránh tên dài tràn xuống ngày sinh/mất.
+    const nameFontSize = Math.min(12, 78 / Math.max(nameWords.length, 1) / 1.12);
+    const nameLineHeight = nameFontSize * 1.12;
+    const nameTop = y + 17;
+    const dateY = y + CARD_H - 8;
     cards.push(
       <G key={node.person.id}>
         <Rect
@@ -336,7 +337,7 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
             y={nameTop + index * nameLineHeight}
             style={{
               fontFamily: PDF_FONT_FAMILY,
-              fontSize: 7.5,
+              fontSize: nameFontSize,
               fontWeight: 700,
               fill: "#211A16",
               textAnchor: "middle",
@@ -350,7 +351,7 @@ function NgoFiveGenerationTreePage({ data }: { data: ClanBookData }) {
           y={dateY}
           style={{
             fontFamily: PDF_FONT_FAMILY,
-            fontSize: 5.5,
+            fontSize: 7.5,
             fill: "#655B52",
             textAnchor: "middle",
           }}
